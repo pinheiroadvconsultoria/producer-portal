@@ -135,6 +135,29 @@ barrada.
   atual incorreta", não sessão inválida (bug real que corrigi: sem essa exceção, errar a senha atual
   derrubava o login inteiro)
 
+### 3.6 Ligação com o CRM AgroCredit IA (02/12/2026)
+O CRM interno (`agrocredit-7ou0`, repo `agrocredit`) é **outro servidor com outro banco** — é lá
+que a equipe move o card do cliente. Nada é copiado: o backend do portal pergunta ao CRM e mostra.
+
+- **Cliente**: `GET /api/producer/me` e `/contract` recebem por cima dos dados locais o resumo do
+  card (etapa, linha e valor do crédito, score, honorários, contrato, reunião). As telas existentes
+  (`SummaryCards`, `StatusTimeline`, `ProposalSection`, `ContractSection`) não mudaram — só passaram
+  a receber os dados do CRM; a novidade visual é o cartão "Seu processo na NPL"
+  (`src/components/CrmAndamento.tsx`).
+- **Equipe**: a busca de "Clientes e processos" consulta também o CRM (`GET /api/admin/crm/clientes`);
+  cliente sem cadastro no portal aparece com "Cadastrar no portal" (formulário já preenchido). O
+  cadastro de cada produtor mostra o cartão "Processo no AgroCredit IA" com o que o cliente vê — ou
+  o motivo de não ter casado.
+- **Regra do vínculo: WhatsApp E CPF/CNPJ iguais nos dois sistemas.** O cadastro do portal não
+  confere identidade; com uma chave só, qualquer um que soubesse o telefone de um cliente abriria o
+  processo dele. Quem decide é o CRM (`src/services/portalAndamento.js` de lá), e o resumo é uma
+  lista fechada de campos — anotações e a "próxima ação" interna da equipe nunca saem.
+- **Chave**: `PORTAL_INTEGRATION_KEY`, o mesmo valor nos dois serviços do Render. Sem ela o portal
+  funciona normalmente, só com os dados locais. `GET /health` do backend mostra o estado no campo
+  `crm` (`ok`, `sem_chave`, `crm_sem_chave`, `chave_recusada`, `fora_do_ar`) e o `commit` no ar.
+- Backend: `agrocredit-backend/src/services/crmAndamento.js` (teto de 8s, cache de 2 min, na falha
+  vale o último resumo bom). CRM lento ou fora do ar nunca derruba a tela do produtor.
+
 ## 4. O que ficou pendente / não terminado
 
 1. **Nada estruturalmente quebrado neste repo** no momento em que este documento foi escrito — build
