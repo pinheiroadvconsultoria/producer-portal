@@ -18,49 +18,44 @@ function maskDoc(v: string) {
 }
 
 /**
- * Marca do portal: a muda (broto) — mesma identidade dos ícones do PWA.
- * Desenhada em SVG (e não no PNG de 192px) para ficar nítida no tamanho grande
- * do login e acompanhar a cor do texto.
+ * Marca do portal: a muda de três folhas sobre o solo — o mesmo desenho do
+ * ícone do app (padronizado com o NPL Tráfego IA). Redesenhada em SVG, e não
+ * usando o PNG do ícone, para ficar nítida no tamanho do login e poder ser
+ * recolorida camada a camada no efeito 3D. O anel do ícone não entra aqui:
+ * o círculo em volta do logo na tela já faz esse papel.
  */
-function LogoMuda({ className = '', style }: { className?: string; style?: React.CSSProperties }) {
+type CoresMuda = { clara: string; creme: string; verde: string }
+
+function LogoMuda({ className = '', style, cores }: {
+  className?: string
+  style?: React.CSSProperties
+  cores: CoresMuda
+}) {
   return (
-    <svg viewBox="0 0 96 96" className={className} style={style} fill="none" aria-hidden="true">
+    <svg viewBox="106 112 300 300" className={className} style={style} fill="none" aria-hidden="true">
       {/* caule */}
-      <path
-        d="M48 82V38"
-        stroke="currentColor"
-        strokeWidth="5.5"
-        strokeLinecap="round"
-      />
-      {/* folha direita */}
-      <path
-        d="M49.5 47c1-13 10.5-22.5 25.5-24.5 1 15.5-9 26-25.5 27.5z"
-        fill="currentColor"
-      />
+      <path d="M256 240V335" stroke={cores.clara} strokeWidth="12" strokeLinecap="round" />
       {/* folha esquerda */}
-      <path
-        d="M46.5 58c-1-13-10.5-22.5-25.5-24.5-1 15.5 9 26 25.5 27.5z"
-        fill="currentColor"
-        fillOpacity="0.88"
-      />
+      <path d="M153 205C190 196 232 208 250 278C205 286 163 256 153 205Z" fill={cores.clara} />
+      {/* folha direita */}
+      <path d="M359 205C322 196 280 208 262 278C307 286 349 256 359 205Z" fill={cores.creme} />
+      {/* folha do meio */}
+      <path d="M256 125C231 172 235 232 256 264C277 232 281 172 256 125Z" fill={cores.verde} />
       {/* solo */}
-      <path
-        d="M31 82h34"
-        stroke="currentColor"
-        strokeWidth="5.5"
-        strokeLinecap="round"
-        strokeOpacity="0.8"
-      />
+      <path d="M165 333Q256 362 347 333" stroke={cores.creme} strokeWidth="9" strokeLinecap="round" />
+      <path d="M186 367Q256 388 326 367" stroke={cores.creme} strokeWidth="9" strokeLinecap="round" strokeOpacity="0.65" />
+      <path d="M210 398Q256 411 302 398" stroke={cores.creme} strokeWidth="9" strokeLinecap="round" strokeOpacity="0.45" />
     </svg>
   )
 }
 
 /**
  * A muda em 3D girando. Cada camada é o mesmo SVG deslocado no eixo Z:
- * as das pontas ficam brancas (as faces) e as do meio, verde-escuras
+ * as das pontas levam as cores do ícone (as faces) e as do meio, verde-escuro
  * (a espessura). O giro em si vive no CSS (.logo3d, em index.css).
  */
 const CAMADAS = 11
+const MIOLO: [number, number, number] = [34, 74, 55]
 
 function LogoMuda3D() {
   return (
@@ -71,16 +66,18 @@ function LogoMuda3D() {
           const z = (t - 0.5) * 15             // -7.5px → +7.5px
           const face = Math.abs(t - 0.5) * 2   // 0 no miolo, 1 nas duas faces
           const mix = face ** 1.6              // escurece rápido para dentro
-          const c = (dark: number, light: number) =>
-            Math.round(dark + (light - dark) * mix)
+          const cor = (alvo: [number, number, number]) =>
+            `rgb(${alvo.map((v, k) => Math.round(MIOLO[k] + (v - MIOLO[k]) * mix)).join(', ')})`
 
           return (
             <LogoMuda
               key={i}
               className="logo3d__layer"
-              style={{
-                transform: `translateZ(${z.toFixed(2)}px)`,
-                color: `rgb(${c(34, 255)}, ${c(74, 255)}, ${c(55, 255)})`,
+              style={{ transform: `translateZ(${z.toFixed(2)}px)` }}
+              cores={{
+                clara: cor([255, 255, 255]),
+                creme: cor([234, 241, 226]),
+                verde: cor([127, 168, 74]),
               }}
             />
           )
