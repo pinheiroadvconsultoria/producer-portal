@@ -13,8 +13,11 @@ import {
   UserPlus, X, Eye, EyeOff,
 } from 'lucide-react'
 import {
-  adminApi, type AdminLeadSummary, type CaseType, type NewLeadInput, type ProcessMovement, type ProducerData,
+  adminApi, type AdminLeadSummary, type CaseType, type CrmCliente, type CrmEstado, type NewLeadInput,
+  type ProcessMovement, type ProducerData,
 } from '../services/api'
+import { CrmSearchList, CrmVinculoCard } from '../components/CrmAndamento'
+import { formularioDoCrm } from '../services/crmCliente'
 import { TriagePanel } from '../components/TriagePanel'
 import { SubscriptionsPanel } from '../components/SubscriptionsPanel'
 
@@ -52,6 +55,13 @@ export function AdminPage() {
   const [selected, setSelected] = useState<ProducerData | null>(null)
   const [creating, setCreating] = useState(false)
   const [section, setSection] = useState<Section>('triagem')
+
+  // Busca nos clientes do CRM AgroCredit IA — roda sozinha enquanto se digita
+  const [crmResultado, setCrmResultado] = useState<{ termo: string; estado: CrmEstado; data: CrmCliente[] }>(
+    { termo: '', estado: 'ok', data: [] },
+  )
+  const [doCrm, setDoCrm] = useState<CrmCliente | null>(null)
+  const crmTermo = section === 'clientes' && search.replace(/\s/g, '').length >= 3 ? search.trim() : ''
 
   /** Usa um token (de sessão salva ou recém-emitido no login) pra carregar a lista. */
   async function carregarSessao(token: string) {
@@ -145,6 +155,26 @@ export function AdminPage() {
     return () => window.removeEventListener('admin-session-expired', onSessionExpired)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  useEffect(() => {
+    if (!adminKey || !crmTermo) return
+    // Espera a pessoa parar de digitar; resposta de busca antiga é descartada
+    let valido = true
+    const espera = setTimeout(async () => {
+      try {
+        const res = await adminApi.buscarNoCrm(adminKey, crmTermo)
+        if (valido) setCrmResultado({ termo: crmTermo, estado: res.estado, data: res.data })
+      } catch {
+        if (valido) setCrmResultado({ termo: crmTermo, estado: 'fora_do_ar', data: [] })
+      }
+    }, 450)
+    return () => { valido = false; clearTimeout(espera) }
+  }, [crmTermo, adminKey])
+
+  // Enquanto a busca nova não volta, a lista anterior continua na tela (sem piscar)
+  const crmBuscando = Boolean(crmTermo) && crmResultado.termo !== crmTermo
+  const crmClientes = crmTermo ? crmResultado.data : []
+  const crmEstado: CrmEstado = crmBuscando ? 'ok' : crmResultado.estado
 
   if (!adminKey) {
     return (
@@ -303,12 +333,17 @@ export function AdminPage() {
     )
   }
 
+  // Cliente do CRM que já tem cadastro aqui entra na lista mesmo se o nome
+  // digitado não bater letra a letra (o CRM acha "Morais" por "Moraes")
+  const noPortalPeloCrm = new Map(crmClientes.filter(c => c.portalLeadId).map(c => [c.portalLeadId as string, c]))
   const filtered = leads.filter(l =>
     !search.trim() ||
     l.nome.toLowerCase().includes(search.toLowerCase()) ||
     (l.cpfCnpj || '').includes(search) ||
-    l.whatsapp.includes(search)
+    l.whatsapp.includes(search) ||
+    noPortalPeloCrm.has(l.id)
   )
+  const crmSemCadastro = crmClientes.filter(c => !c.portalLeadId)
 
   return (
     <div className="min-h-screen bg-agro-cream">
@@ -354,7 +389,7 @@ export function AdminPage() {
         {/* Lista de produtores */}
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 h-fit">
           <button
-            onClick={() => { setCreating(true); setSelected(null) }}
+            onClick={() => { setDoCrm(null); setCreating(true); setSelected(null) }}
             className="w-full flex items-center justify-center gap-2 bg-agro-green hover:bg-agro-dark text-white text-sm font-semibold py-2.5 rounded-xl transition-colors mb-3"
           >
             <UserPlus className="w-4 h-4" />Cadastrar produtor
@@ -401,20 +436,45 @@ export function AdminPage() {
                       <Lock className="w-3 h-3" />Bloqueado
                     </span>
                   )}
+                  {noPortalPeloCrm.has(l.id) && (
+                    <span className={`inline-flex items-center mt-1 text-[10px] font-medium ${
+                      selected?.id === l.id ? 'text-agro-lime' : 'text-agro-green'
+                    }`}>
+                      AgroCredit IA: {noPortalPeloCrm.get(l.id)?.etapa.label}
+                    </span>
+                  )}
                 </div>
               </button>
             ))}
-            {filtered.length === 0 && <p className="text-xs text-gray-400 text-center py-6">Nenhum produtor encontrado.</p>}
+            {filtered.length === 0 && (
+              <p className="text-xs text-gray-400 text-center py-6">
+                {search.trim() ? 'Nenhum produtor cadastrado no portal com essa busca.' : 'Nenhum produtor encontrado.'}
+              </p>
+            )}
+            <CrmSearchList
+              busca={search}
+              buscando={crmBuscando}
+              estado={crmEstado}
+              semCadastro={crmSemCadastro}
+              onCadastrar={c => { setDoCrm(c); setSelected(null); setCreating(true) }}
+            />
           </div>
         </div>
 
         {/* Detalhe / edição / cadastro */}
         {creating ? (
           <NewLeadForm
+            key={doCrm?.crmLeadId || 'novo'}
             adminKey={adminKey}
-            onCancel={() => setCreating(false)}
+            doCrm={doCrm}
+            onCancel={() => { setCreating(false); setDoCrm(null) }}
             onCreated={async (lead) => {
               setCreating(false)
+              setDoCrm(null)
+              setCrmResultado(r => ({
+                ...r,
+                data: r.data.map(c => c.crmLeadId === doCrm?.crmLeadId ? { ...c, portalLeadId: lead.id } : c),
+              }))
               await refreshLeads()
               openLead(lead.id)
             }}
@@ -440,9 +500,9 @@ export function AdminPage() {
 }
 
 function NewLeadForm({
-  adminKey, onCancel, onCreated,
-}: { adminKey: string; onCancel: () => void; onCreated: (lead: ProducerData) => void }) {
-  const [form, setForm] = useState<NewLeadInput>({
+  adminKey, doCrm, onCancel, onCreated,
+}: { adminKey: string; doCrm?: CrmCliente | null; onCancel: () => void; onCreated: (lead: ProducerData) => void }) {
+  const [form, setForm] = useState<NewLeadInput>(() => doCrm ? formularioDoCrm(doCrm) : {
     nome: '', cpfCnpj: '', whatsapp: '', email: '', municipio: '', uf: '', linhaCredito: '', valorCredito: 0,
   })
   const [saving, setSaving] = useState(false)
@@ -481,6 +541,12 @@ function NewLeadForm({
       <p className="text-xs text-gray-400 mb-4">
         Após o cadastro, o produtor faz o <strong>primeiro acesso</strong> no portal usando o CPF/CNPJ e o WhatsApp informados aqui.
       </p>
+      {doCrm && (
+        <div className="bg-agro-cream border border-agro-lime/40 rounded-xl px-3 py-2 text-xs text-gray-600 mb-4">
+          Dados trazidos do card <strong>{doCrm.nome}</strong> no AgroCredit IA ({doCrm.etapa.label}). Confira antes de
+          cadastrar: o andamento do processo aparece para o cliente quando CPF/CNPJ e WhatsApp daqui são os mesmos do card.
+        </div>
+      )}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div className="sm:col-span-2">
@@ -637,6 +703,7 @@ function LeadEditor({
 
   return (
     <div className="space-y-4">
+      <CrmVinculoCard vinculo={lead.crmVinculo} temSenha={lead.temSenha} />
       <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
         <div className="flex items-center justify-between mb-1">
           <h2 className="font-bold text-gray-800">{lead.nome}</h2>

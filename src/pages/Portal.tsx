@@ -20,6 +20,7 @@ import { TiltCard } from '../components/TiltCard'
 import { ProgressRing } from '../components/ProgressRing'
 import { ChangePasswordForm } from '../components/ChangePasswordForm'
 import { LogoMuda, LogoApp } from '../components/LogoMuda'
+import { CrmCaseCard } from '../components/CrmAndamento'
 
 type ModuleKey = 'status' | 'proposta' | 'contrato' | 'bancario' | 'pendencias' | 'noticias' | 'conta'
 type View = 'hub' | ModuleKey
@@ -267,6 +268,7 @@ export function Portal() {
             {view === 'status' && (
               <>
                 <SummaryCards data={data} />
+                <CrmCaseCard data={data} />
                 <StatusTimeline current={data.crmStage} />
                 {data.temProcessoJudicial && (
                   <ProcessMovements

@@ -166,6 +166,10 @@ export const adminApi = {
 
   getLead: (key: string, id: string) => adminRequest<{ data: ProducerData }>(key, `/api/admin/leads/${id}`),
 
+  /** Clientes do CRM AgroCredit IA que casam com a busca (nome, CPF/CNPJ ou telefone). */
+  buscarNoCrm: (key: string, busca: string) =>
+    adminRequest<{ estado: CrmEstado; data: CrmCliente[] }>(key, `/api/admin/crm/clientes?busca=${encodeURIComponent(busca)}`),
+
   updateProcess: (key: string, id: string, patch: Partial<ProcessFields>) =>
     adminRequest(key, `/api/admin/leads/${id}/process`, { method: 'PATCH', body: JSON.stringify(patch) }),
 
@@ -417,6 +421,49 @@ export interface ChatMessage {
   content: string
 }
 
+// ── Ligação com o CRM AgroCredit IA ──────────────────────────────────────────
+
+/** Situação da ligação entre os dois servidores */
+export type CrmEstado = 'ok' | 'sem_chave' | 'crm_sem_chave' | 'chave_recusada' | 'fora_do_ar'
+
+/** Resumo do card do cliente no CRM — só o que o cliente pode ver */
+export interface CrmResumo {
+  crmLeadId: string
+  nome: string
+  areaJuridica: 'agronegocio' | 'trabalhista' | 'outros'
+  situacao: 'ativo' | 'arquivado' | 'perdido' | 'triagem'
+  etapa: { slug: string; label: string; portal: CrmStage | null }
+  linhaCredito: string | null
+  valorCredito: number
+  scoreNPL: string | null
+  scoreGlobal: number | null
+  honorarios: number
+  contrato: { status: string; assinadoEm: string | null; documento: string | null }
+  consultoria: { data: string; tipo: string } | null
+  bankStatus: string | null
+  clienteDesde: string | null
+  atualizadoEm: string | null
+}
+
+/** Linha da busca da equipe: resumo + identificação + o cadastro do portal que já é dele */
+export interface CrmCliente extends CrmResumo {
+  cpfCnpj: string | null
+  whatsapp: string
+  email: string | null
+  municipio: string
+  uf: string
+  portalLeadId: string | null
+  portalJaAcessou: boolean
+  portalVinculado: boolean
+}
+
+/** Por que o cadastro do portal casou (ou não) com um card do CRM */
+export interface CrmVinculo {
+  estado: CrmEstado
+  resumo: CrmResumo | null
+  motivo: string | null
+}
+
 export type CrmStage =
   | 'lead_captado'
   | 'documentacao_recebida'
@@ -551,6 +598,17 @@ export interface ProducerData extends Partial<ProcessFields> {
   movements?: ProcessMovement[]
   documentos?: unknown
   updatedAt: string
+  /** Presente quando o andamento veio do CRM AgroCredit IA */
+  crm?: {
+    etapaLabel: string | null
+    contrato: CrmResumo['contrato'] | null
+    consultoria: CrmResumo['consultoria']
+    clienteDesde: string | null
+    atualizadoEm: string | null
+  }
+  /** Só na área da equipe (GET /admin/leads/:id) */
+  crmVinculo?: CrmVinculo
+  temSenha?: boolean
 }
 
 export interface ContractData {
@@ -558,7 +616,7 @@ export interface ContractData {
   status: string
   signUrl: string | null
   signedAt: string | null
-  sentAt: string
+  sentAt: string | null
   originalUrl: string | null
   signedUrl: string | null
 }

@@ -29,7 +29,7 @@ function fmt(v: number) {
 interface Props { data: ProducerData }
 
 export function SummaryCards({ data }: Props) {
-  const scoreColor = data.scoreNPL ? (SCORE_COLORS[data.scoreNPL] || 'text-gray-600 bg-gray-50') : 'text-gray-400 bg-gray-50'
+  const scoreColor = data.scoreNPL ? (SCORE_COLORS[data.scoreNPL.charAt(0)] || 'text-gray-600 bg-gray-50') : 'text-gray-400 bg-gray-50'
 
   return (
     <div className="grid grid-cols-2 gap-3">
