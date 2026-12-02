@@ -7,8 +7,9 @@
  *  - CrmSearchList:  clientes do CRM achados pela busca da aba "Clientes e processos"
  */
 
-import { CalendarClock, FileSignature, Handshake, Link2, Link2Off, Loader2, UserPlus } from 'lucide-react'
-import type { CrmCliente, CrmEstado, CrmVinculo, ProducerData } from '../services/api'
+import { useState } from 'react'
+import { CalendarClock, FileSignature, Handshake, Link2, Link2Off, Loader2, Pencil, Save, UserPlus } from 'lucide-react'
+import type { CrmCliente, CrmEdicao, CrmEstado, CrmVinculo, ProducerData } from '../services/api'
 
 const CONTRATO_LABEL: Record<string, string> = {
   pendente:    'Aguardando envio',
@@ -115,9 +116,64 @@ const MOTIVO_TEXTO: Record<string, string> = {
   outra_area:        'O card deste cliente não é da área de agronegócio — o portal mostra só o andamento de crédito rural.',
 }
 
-export function CrmVinculoCard({ vinculo, temSenha }: { vinculo?: CrmVinculo; temSenha?: boolean }) {
+interface VinculoProps {
+  vinculo?: CrmVinculo
+  temSenha?: boolean
+  /** Grava no card do CRM e devolve o vínculo atualizado. Sem ela, o cartão é só leitura. */
+  onSalvar?: (mudancas: CrmEdicao) => Promise<CrmVinculo>
+}
+
+const CAMPO = 'w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-agro-green'
+
+export function CrmVinculoCard({ vinculo: inicial, temSenha, onSalvar }: VinculoProps) {
+  const [vinculo, setVinculo] = useState(inicial)
+  const [editando, setEditando] = useState(false)
+  const [form, setForm] = useState({ etapa: '', linhaCredito: '', valorCredito: '', honorarios: '', bankStatus: '' })
+  const [salvando, setSalvando] = useState(false)
+  const [erro, setErro] = useState<string | null>(null)
+  const [salvo, setSalvo] = useState(false)
+
   if (!vinculo) return null
   const r = vinculo.resumo
+  const regua = vinculo.regua || []
+
+  function abrirEdicao() {
+    if (!r) return
+    setForm({
+      etapa:        r.etapa.slug,
+      linhaCredito: r.linhaCredito || '',
+      valorCredito: r.valorCredito ? String(r.valorCredito) : '',
+      honorarios:   r.honorarios ? String(r.honorarios) : '',
+      bankStatus:   r.bankStatus || '',
+    })
+    setErro(null)
+    setSalvo(false)
+    setEditando(true)
+  }
+
+  async function salvar() {
+    if (!r || !onSalvar) return
+    // Só vai o que mudou: campo intocado não é regravado no card
+    const mudancas: CrmEdicao = {}
+    if (form.etapa !== r.etapa.slug) mudancas.etapa = form.etapa
+    if (form.linhaCredito.trim() !== (r.linhaCredito || '')) mudancas.linhaCredito = form.linhaCredito.trim()
+    if ((Number(form.valorCredito) || 0) !== r.valorCredito) mudancas.valorCredito = Number(form.valorCredito) || 0
+    if ((Number(form.honorarios) || 0) !== r.honorarios) mudancas.honorarios = Number(form.honorarios) || 0
+    if (form.bankStatus.trim() !== (r.bankStatus || '')) mudancas.bankStatus = form.bankStatus.trim()
+    if (Object.keys(mudancas).length === 0) { setEditando(false); return }
+
+    setSalvando(true)
+    setErro(null)
+    try {
+      setVinculo(await onSalvar(mudancas))
+      setEditando(false)
+      setSalvo(true)
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : 'Não foi possível salvar')
+    } finally {
+      setSalvando(false)
+    }
+  }
 
   return (
     <div className={`rounded-2xl border shadow-sm p-5 ${r ? 'bg-white border-agro-lime/40' : 'bg-white border-gray-100'}`}>
@@ -126,16 +182,83 @@ export function CrmVinculoCard({ vinculo, temSenha }: { vinculo?: CrmVinculo; te
           {r ? <Link2 className="w-4 h-4 text-agro-green" /> : <Link2Off className="w-4 h-4 text-gray-400" />}
           Processo no AgroCredit IA
         </h3>
-        {temSenha !== undefined && (
-          <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
-            temSenha ? 'bg-green-50 text-green-700' : 'bg-amber-50 text-amber-700'
-          }`}>
-            {temSenha ? 'Já criou a senha do portal' : 'Ainda não entrou no portal'}
-          </span>
-        )}
+        <div className="flex items-center gap-2">
+          {temSenha !== undefined && (
+            <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
+              temSenha ? 'bg-green-50 text-green-700' : 'bg-amber-50 text-amber-700'
+            }`}>
+              {temSenha ? 'Já criou a senha do portal' : 'Ainda não entrou no portal'}
+            </span>
+          )}
+          {r && onSalvar && !editando && (
+            <button
+              onClick={abrirEdicao}
+              className="inline-flex items-center gap-1 text-xs font-semibold text-agro-green hover:text-agro-dark border border-agro-green/30 hover:border-agro-green px-2.5 py-1 rounded-lg transition-colors"
+            >
+              <Pencil className="w-3 h-3" />Editar
+            </button>
+          )}
+        </div>
       </div>
 
-      {r ? (
+      {!r ? (
+        <p className="text-xs text-gray-500 mt-1">
+          {vinculo.estado !== 'ok'
+            ? ESTADO_TEXTO[vinculo.estado]
+            : MOTIVO_TEXTO[vinculo.motivo || ''] || 'Este cadastro não está ligado a nenhum card do AgroCredit IA.'}
+        </p>
+      ) : editando ? (
+        <>
+          <p className="text-xs text-gray-400 mb-3">
+            O que você salvar aqui é gravado no card <strong className="text-gray-600">{r.nome}</strong> do AgroCredit IA
+            e aparece para o cliente na hora.
+          </p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="sm:col-span-2">
+              <label className="block text-xs font-medium text-gray-600 mb-1">Etapa</label>
+              <select value={form.etapa} onChange={e => setForm({ ...form, etapa: e.target.value })} className={CAMPO}>
+                {!regua.some(e => e.slug === form.etapa) && <option value={form.etapa}>{r.etapa.label}</option>}
+                {regua.map(e => <option key={e.slug} value={e.slug}>{e.label}</option>)}
+              </select>
+            </div>
+            <div className="sm:col-span-2">
+              <label className="block text-xs font-medium text-gray-600 mb-1">Linha de crédito</label>
+              <input value={form.linhaCredito} onChange={e => setForm({ ...form, linhaCredito: e.target.value })}
+                placeholder="Ex.: FCO Rural" className={CAMPO} />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-gray-600 mb-1">Valor do crédito (R$)</label>
+              <input type="number" min="0" value={form.valorCredito} onChange={e => setForm({ ...form, valorCredito: e.target.value })}
+                placeholder="450000" className={CAMPO} />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-gray-600 mb-1">Honorários (R$)</label>
+              <input type="number" min="0" value={form.honorarios} onChange={e => setForm({ ...form, honorarios: e.target.value })}
+                placeholder="58500" className={CAMPO} />
+            </div>
+            <div className="sm:col-span-2">
+              <label className="block text-xs font-medium text-gray-600 mb-1">Situação no banco (texto que o cliente lê)</label>
+              <input value={form.bankStatus} onChange={e => setForm({ ...form, bankStatus: e.target.value })}
+                placeholder="Ex.: Proposta em análise na agência" className={CAMPO} />
+            </div>
+          </div>
+          {erro && (
+            <p className="text-xs text-red-700 bg-red-50 rounded-lg px-3 py-2 mt-3">{erro}</p>
+          )}
+          <div className="flex items-center gap-2 mt-4">
+            <button
+              onClick={salvar}
+              disabled={salvando}
+              className="inline-flex items-center gap-2 bg-agro-green hover:bg-agro-dark text-white text-sm font-semibold px-4 py-2 rounded-xl transition-colors disabled:opacity-60"
+            >
+              <Save className="w-3.5 h-3.5" />{salvando ? 'Salvando...' : 'Salvar'}
+            </button>
+            <button onClick={() => setEditando(false)} disabled={salvando} className="text-sm text-gray-500 hover:text-gray-700 px-3 py-2">
+              Cancelar
+            </button>
+          </div>
+        </>
+      ) : (
         <>
           <p className="text-xs text-gray-400 mb-3">
             Ligado ao card <strong className="text-gray-600">{r.nome}</strong>. É isto que o cliente vê ao entrar no portal.
@@ -162,20 +285,20 @@ export function CrmVinculoCard({ vinculo, temSenha }: { vinculo?: CrmVinculo; te
               <p className="font-semibold text-gray-800">{r.honorarios > 0 ? dinheiro(r.honorarios) : '—'}</p>
             </div>
             <div>
-              <p className="text-gray-400">Card atualizado em</p>
-              <p className="font-semibold text-gray-800">{diaEHora(r.atualizadoEm) || '—'}</p>
+              <p className="text-gray-400">Situação no banco</p>
+              <p className="font-semibold text-gray-800">{r.bankStatus || '—'}</p>
             </div>
           </div>
-          <p className="text-[11px] text-gray-400 mt-3">
-            Para mudar o que aparece, mova o card no AgroCredit IA — o portal acompanha em até 2 minutos.
-          </p>
+          {salvo ? (
+            <p className="text-[11px] font-medium text-green-700 bg-green-50 rounded-lg px-3 py-2 mt-3">
+              Salvo no AgroCredit IA. O cliente já vê a alteração ao abrir ou atualizar o portal.
+            </p>
+          ) : (
+            <p className="text-[11px] text-gray-400 mt-3">
+              Card atualizado em {diaEHora(r.atualizadoEm) || '—'}. Contrato e reunião vêm sozinhos do AgroCredit IA.
+            </p>
+          )}
         </>
-      ) : (
-        <p className="text-xs text-gray-500 mt-1">
-          {vinculo.estado !== 'ok'
-            ? ESTADO_TEXTO[vinculo.estado]
-            : MOTIVO_TEXTO[vinculo.motivo || ''] || 'Este cadastro não está ligado a nenhum card do AgroCredit IA.'}
-        </p>
       )}
     </div>
   )

@@ -166,6 +166,10 @@ export const adminApi = {
 
   getLead: (key: string, id: string) => adminRequest<{ data: ProducerData }>(key, `/api/admin/leads/${id}`),
 
+  /** Altera no card do CRM o que o cliente lê no portal; devolve o vínculo já atualizado. */
+  atualizarCrm: (key: string, id: string, mudancas: CrmEdicao) =>
+    adminRequest<{ data: CrmVinculo }>(key, `/api/admin/leads/${id}/crm`, { method: 'PATCH', body: JSON.stringify(mudancas) }),
+
   /** Clientes do CRM AgroCredit IA que casam com a busca (nome, CPF/CNPJ ou telefone). */
   buscarNoCrm: (key: string, busca: string) =>
     adminRequest<{ estado: CrmEstado; data: CrmCliente[] }>(key, `/api/admin/crm/clientes?busca=${encodeURIComponent(busca)}`),
@@ -462,6 +466,17 @@ export interface CrmVinculo {
   estado: CrmEstado
   resumo: CrmResumo | null
   motivo: string | null
+  /** Etapas do funil que a equipe pode escolher ao editar */
+  regua?: { slug: string; label: string }[]
+}
+
+/** O que a equipe altera pelo painel — grava no card do CRM */
+export interface CrmEdicao {
+  etapa?: string
+  linhaCredito?: string
+  valorCredito?: number
+  honorarios?: number
+  bankStatus?: string
 }
 
 export type CrmStage =

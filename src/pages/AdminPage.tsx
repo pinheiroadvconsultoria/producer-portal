@@ -703,7 +703,12 @@ function LeadEditor({
 
   return (
     <div className="space-y-4">
-      <CrmVinculoCard vinculo={lead.crmVinculo} temSenha={lead.temSenha} />
+      <CrmVinculoCard
+        key={lead.crmVinculo?.resumo?.atualizadoEm || 'sem-vinculo'}
+        vinculo={lead.crmVinculo}
+        temSenha={lead.temSenha}
+        onSalvar={async mudancas => (await adminApi.atualizarCrm(adminKey, lead.id, mudancas)).data}
+      />
       <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
         <div className="flex items-center justify-between mb-1">
           <h2 className="font-bold text-gray-800">{lead.nome}</h2>
