@@ -4,6 +4,7 @@ import { api } from '../services/api'
 import { usePortalStore } from '../store/usePortalStore'
 import { FirstAccess } from './FirstAccess'
 import { SignUp } from './SignUp'
+import { LogoMuda } from '../components/LogoMuda'
 
 function maskDoc(v: string) {
   const d = v.replace(/\D/g, '').slice(0, 14)
@@ -15,38 +16,6 @@ function maskDoc(v: string) {
   }
   if (d.length <= 12) return `${d.slice(0,2)}.${d.slice(2,5)}.${d.slice(5,8)}/${d.slice(8)}`
   return `${d.slice(0,2)}.${d.slice(2,5)}.${d.slice(5,8)}/${d.slice(8,12)}-${d.slice(12)}`
-}
-
-/**
- * Marca do portal: a muda de três folhas sobre o solo — o mesmo desenho do
- * ícone do app (padronizado com o NPL Tráfego IA). Redesenhada em SVG, e não
- * usando o PNG do ícone, para ficar nítida no tamanho do login e poder ser
- * recolorida camada a camada no efeito 3D. O anel do ícone não entra aqui:
- * o círculo em volta do logo na tela já faz esse papel.
- */
-type CoresMuda = { clara: string; creme: string; verde: string }
-
-function LogoMuda({ className = '', style, cores }: {
-  className?: string
-  style?: React.CSSProperties
-  cores: CoresMuda
-}) {
-  return (
-    <svg viewBox="106 112 300 300" className={className} style={style} fill="none" aria-hidden="true">
-      {/* caule */}
-      <path d="M256 240V335" stroke={cores.clara} strokeWidth="12" strokeLinecap="round" />
-      {/* folha esquerda */}
-      <path d="M153 205C190 196 232 208 250 278C205 286 163 256 153 205Z" fill={cores.clara} />
-      {/* folha direita */}
-      <path d="M359 205C322 196 280 208 262 278C307 286 349 256 359 205Z" fill={cores.creme} />
-      {/* folha do meio */}
-      <path d="M256 125C231 172 235 232 256 264C277 232 281 172 256 125Z" fill={cores.verde} />
-      {/* solo */}
-      <path d="M165 333Q256 362 347 333" stroke={cores.creme} strokeWidth="9" strokeLinecap="round" />
-      <path d="M186 367Q256 388 326 367" stroke={cores.creme} strokeWidth="9" strokeLinecap="round" strokeOpacity="0.65" />
-      <path d="M210 398Q256 411 302 398" stroke={cores.creme} strokeWidth="9" strokeLinecap="round" strokeOpacity="0.45" />
-    </svg>
-  )
 }
 
 /**
@@ -172,7 +141,7 @@ export function Login() {
           </div>
 
           <h1 className="text-[34px] leading-tight font-bold text-white">
-            Portal do Produtor
+            Portal AgroCredit IA
           </h1>
           <p className="mt-3 text-[13px] uppercase tracking-[0.22em] text-white/45">
             Crédito rural e agronegócio
@@ -289,7 +258,7 @@ export function Login() {
         </div>
 
         <p className="mt-8 text-center text-[11px] uppercase tracking-[0.18em] text-white/20">
-          Portal do Produtor © {new Date().getFullYear()}
+          Portal AgroCredit IA © {new Date().getFullYear()}
         </p>
       </div>
     </div>

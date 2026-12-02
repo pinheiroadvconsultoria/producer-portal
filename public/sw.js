@@ -1,9 +1,9 @@
 /**
- * Portal do Produtor Rural — Service Worker
+ * Portal AgroCredit IA — Service Worker
  * Permite instalação como PWA (Chrome), cache básico e funcionamento offline parcial.
  */
 
-const CACHE_NAME = 'portal-produtor-v1.3.2'
+const CACHE_NAME = 'portal-produtor-v1.4.0'
 const OFFLINE_URL = '/offline.html'
 
 const PRECACHE = [

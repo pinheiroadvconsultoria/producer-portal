@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { ChevronLeft, CircleAlert, CheckCircle2, Download as DownloadIcon, ExternalLink, Monitor, Sprout } from 'lucide-react'
+import { ChevronLeft, CircleAlert, CheckCircle2, Download as DownloadIcon, ExternalLink, Monitor } from 'lucide-react'
 import { detectBrowser, type DetectedBrowser } from '../utils/detectBrowser'
 import { usePwaInstall } from '../hooks/usePwaInstall'
+import { LogoMuda } from '../components/LogoMuda'
 
 export function Download() {
   const { installed, install } = usePwaInstall()
@@ -34,9 +35,9 @@ export function Download() {
 
         <div className="text-center">
           <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-white/10 backdrop-blur mb-4">
-            <Sprout className="w-8 h-8 text-white" />
+            <LogoMuda className="w-10 h-10" />
           </div>
-          <h1 className="text-2xl font-bold text-white">Baixe o Portal do Produtor Rural</h1>
+          <h1 className="text-2xl font-bold text-white">Baixe o Portal AgroCredit IA</h1>
           <p className="text-white/70 mt-2 max-w-md mx-auto text-sm">
             Acompanhe o status do seu crédito rural, propostas, contrato e pendências direto pelo aplicativo.
           </p>
@@ -69,7 +70,7 @@ export function Download() {
                   </p>
                   <p className="text-xs text-gray-500 leading-relaxed">
                     Ou clique no ícone de instalação na barra de endereço (ao lado da estrela).
-                    Se o menu mostrar <strong>&quot;Abrir no Portal do Produtor Rural&quot;</strong>, o app já está instalado neste computador.
+                    Se o menu mostrar <strong>&quot;Abrir no Portal AgroCredit IA&quot;</strong>, o app já está instalado neste computador.
                   </p>
                 </div>
               )}

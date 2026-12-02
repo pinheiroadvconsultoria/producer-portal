@@ -1,7 +1,7 @@
 {
-  "name": "Portal do Produtor Rural",
-  "short_name": "Portal Produtor",
-  "description": "Portal do Produtor Rural — acompanhe o status do seu crédito rural, propostas, contrato e pendências. NPL Sociedade de Advogados.",
+  "name": "Portal AgroCredit IA",
+  "short_name": "Portal AgroCredit",
+  "description": "Portal AgroCredit IA — acompanhe o status do seu crédito rural, propostas, contrato e pendências. NPL Sociedade de Advogados.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

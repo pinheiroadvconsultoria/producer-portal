@@ -7,7 +7,7 @@ import { warmUpApi } from './services/api'
 // Acorda o backend imediatamente (evita "Failed to fetch" por cold start)
 warmUpApi()
 
-// ── Service Worker (PWA — Portal do Produtor Rural) ──────────────────────────
+// ── Service Worker (PWA — Portal AgroCredit IA) ──────────────────────────
 if ('serviceWorker' in navigator && !import.meta.env.DEV) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('/sw.js')

@@ -431,7 +431,7 @@ function UserDetailModal({
         {detail?.portalBloqueado && (
           <p className="mb-3 flex items-center gap-1.5 text-xs text-red-600">
             <ShieldAlert className="h-3.5 w-3.5" />
-            Conta bloqueada — sem acesso ao Portal do Produtor NEM ao FAZEND.AI.
+            Conta bloqueada — sem acesso ao Portal AgroCredit IA NEM ao FAZEND.AI.
           </p>
         )}
 

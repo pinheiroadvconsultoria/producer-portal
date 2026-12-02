@@ -1,15 +1,16 @@
 /**
- * SignUp.tsx — Autocadastro no Portal do Produtor Rural
+ * SignUp.tsx — Autocadastro no Portal AgroCredit IA
  * Aberto a qualquer interessado: cria a conta e entra direto no portal.
  */
 
 import { useState } from 'react'
 import {
-  Sprout, FileText, Lock, Phone, User, Mail, MapPin, Eye, EyeOff, Loader2, AlertCircle, ArrowLeft,
+  FileText, Lock, Phone, User, Mail, MapPin, Eye, EyeOff, Loader2, AlertCircle, ArrowLeft,
 } from 'lucide-react'
 import { api } from '../services/api'
 import { usePortalStore } from '../store/usePortalStore'
 import { LegalConsent } from '../components/LegalConsent'
+import { LogoMuda } from '../components/LogoMuda'
 
 function maskDoc(v: string) {
   const d = v.replace(/\D/g, '').slice(0, 14)
@@ -103,7 +104,7 @@ export function SignUp({ onBack, onNeedFirstAccess }: Props) {
         {/* Logo */}
         <div className="text-center mb-6">
           <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-white/10 backdrop-blur mb-3">
-            <Sprout className="w-8 h-8 text-white" />
+            <LogoMuda className="w-10 h-10" />
           </div>
           <h1 className="text-2xl font-bold text-white">AgroCredit</h1>
           <p className="text-agro-lime mt-1 font-medium text-sm">Criar minha conta</p>

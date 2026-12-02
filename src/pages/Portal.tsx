@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import {
-  LogOut, RefreshCw, Sprout, MapPin, Phone, Mail, Building2, ChevronLeft, ChevronRight,
+  LogOut, RefreshCw, MapPin, Phone, Mail, Building2, ChevronLeft, ChevronRight,
   Activity, ReceiptText, FileSignature, AlertCircle, Newspaper, CheckCircle2, KeyRound,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
@@ -19,6 +19,7 @@ import { EduardoChat } from '../components/EduardoChat'
 import { TiltCard } from '../components/TiltCard'
 import { ProgressRing } from '../components/ProgressRing'
 import { ChangePasswordForm } from '../components/ChangePasswordForm'
+import { LogoMuda, LogoApp } from '../components/LogoMuda'
 
 type ModuleKey = 'status' | 'proposta' | 'contrato' | 'bancario' | 'pendencias' | 'noticias' | 'conta'
 type View = 'hub' | ModuleKey
@@ -140,7 +141,7 @@ export function Portal() {
     return (
       <div className="min-h-screen bg-agro-cream flex items-center justify-center">
         <div className="text-center">
-          <Sprout className="w-10 h-10 text-agro-green mx-auto mb-3 animate-pulse" />
+          <LogoApp className="w-12 h-12 rounded-xl mx-auto mb-3 animate-pulse" />
           <p className="text-gray-600">Carregando seus dados...</p>
         </div>
       </div>
@@ -165,13 +166,13 @@ export function Portal() {
               </button>
             ) : (
               <div className="w-9 h-9 rounded-xl bg-agro-lime/20 flex items-center justify-center shrink-0">
-                <Sprout className="w-5 h-5 text-agro-lime" />
+                <LogoMuda className="w-6 h-6" />
               </div>
             )}
             <div className="min-w-0">
               <p className="text-xs text-agro-lime font-medium">AgroCredit</p>
               <p className="font-semibold text-sm leading-tight truncate">
-                {view === 'hub' ? (producerName || 'Portal do Produtor') : MODULE_TITLES[view]}
+                {view === 'hub' ? (producerName || 'Portal AgroCredit IA') : MODULE_TITLES[view]}
               </p>
             </div>
           </div>
@@ -339,7 +340,7 @@ export function Portal() {
             AgroCredit
           </a>
         </p>
-        <p className="text-xs text-gray-300 mt-0.5">Portal do Produtor Rural</p>
+        <p className="text-xs text-gray-300 mt-0.5">Portal AgroCredit IA</p>
       </footer>
 
       {/* Eduardo — atendimento 24h */}
